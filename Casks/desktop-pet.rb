@@ -1,6 +1,6 @@
 cask "desktop-pet" do
-  version "1.5.0"
-  sha256 "f270616e4872226dd907f65985c49ca352c816a60fe288b07f4195963d7abe76"
+  version "1.6.0"
+  sha256 "ac682c5699c074f61ae257dfb227b4a5046466eb543567063eac4978a4be1c34"
 
   url "https://github.com/acabelloj/desktop-pet-releases/releases/download/v#{version}/DesktopPet"
   name "Desktop Pet"
