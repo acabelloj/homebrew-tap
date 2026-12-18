@@ -135,6 +135,9 @@ cask "erewh-horizon" do
     erewh horizon runs as a background menu-bar app and was registered to launch at
     login. Look for the menu-bar icon to control it.
 
+    To update, use this command (1.6.0's own "Copy command" button gives the old cask's name):
+      brew upgrade --cask acabelloj/tap/erewh-horizon
+
     It needs Accessibility and Screen Recording permissions for full functionality.
     See: #{homepage}
   EOS
