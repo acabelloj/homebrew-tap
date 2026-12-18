@@ -6,65 +6,65 @@ Homebrew tap for my personal macOS apps.
 
 | Cask | Description |
 |------|-------------|
-| [`desktop-pet`](Casks/desktop-pet.rb) | A pixel-art desktop companion that lives on your screen ([releases](https://github.com/acabelloj/desktop-pet-releases)) |
+| [`erewh-horizon`](Casks/erewh-horizon.rb) | Living worlds on your desktop ([erewh.com/horizon](https://erewh.com/horizon)) |
+| [`desktop-pet`](Casks/desktop-pet.rb) | Renamed to `erewh-horizon`: see [Moving from desktop-pet](#moving-from-desktop-pet) |
 
 ## Install
 
 You need [Homebrew](https://brew.sh) installed first.
 
-### Quick install
-
-Install any cask from this tap in one step — Homebrew adds the tap automatically:
-
 ```sh
-brew install acabelloj/tap/<cask>
+brew install --cask acabelloj/tap/erewh-horizon
 ```
 
-For example, to install `desktop-pet`:
-
-```sh
-brew install acabelloj/tap/desktop-pet
-```
+Homebrew adds the tap automatically. Use the full name (`acabelloj/tap/…`):
+installing by full name also tells Homebrew you trust that cask, so it runs
+its install step. A short name such as `brew install erewh-horizon` only
+works once you have trusted the tap.
 
 `acabelloj/tap` is shorthand for this repository (`acabelloj/homebrew-tap`).
-
-### Tap first, then install
-
-If you'd rather add the tap once and install by short name afterwards:
-
-```sh
-brew tap acabelloj/tap
-brew install desktop-pet
-```
 
 ### In a Brewfile
 
 ```ruby
 tap "acabelloj/tap"
-cask "desktop-pet"
+cask "acabelloj/tap/erewh-horizon"
 ```
 
 Then run `brew bundle`.
 
 ### If you're asked to trust the tap
 
-Some casks run an install step (a `postflight` block). If you have
-`HOMEBREW_REQUIRE_TAP_TRUST` set, Homebrew won't load them until you trust the
-tap. Run this once, then install again:
+Homebrew won't load a cask from a tap you haven't trusted. Run one of these
+once, then install again:
 
 ```sh
-brew trust acabelloj/tap
+brew trust --cask acabelloj/tap/erewh-horizon   # just this cask
+brew trust acabelloj/tap                        # every cask in this tap
 ```
 
 ## Upgrade & uninstall
 
 ```sh
-brew upgrade --cask desktop-pet          # update to the latest release
-brew uninstall --cask desktop-pet        # remove the app
-brew uninstall --zap --cask desktop-pet  # also remove its leftover files
+brew upgrade --cask erewh-horizon          # update to the latest release
+brew uninstall --cask erewh-horizon        # remove the app
+brew uninstall --zap --cask erewh-horizon  # also remove its leftover files
 ```
 
-Replace `desktop-pet` with any other cask name from the table above.
+## Moving from desktop-pet
+
+Desktop Pet is now **Erewh Horizon**. `brew upgrade` keeps an existing
+`desktop-pet` install up to date for now, but that cask is being retired.
+Switch once:
+
+```sh
+brew uninstall --cask desktop-pet
+brew install --cask acabelloj/tap/erewh-horizon
+```
+
+Use plain `uninstall`, not `--zap`: your settings and worlds stay where they
+are, and Erewh Horizon picks them up. The two casks can't be installed
+side by side.
 
 ## Documentation
 
