@@ -7,8 +7,8 @@ cask "desktop-pet" do
   desc "Pixel-art desktop companion that lives on your screen"
   homepage "https://github.com/acabelloj/desktop-pet-releases"
 
-  depends_on macos: :ventura # macOS 13+
   depends_on arch: :arm64 # Apple Silicon only
+  depends_on macos: :ventura # macOS 13+
 
   binary "DesktopPet"
 
@@ -21,6 +21,8 @@ cask "desktop-pet" do
   #      It is optional — a missing .sig only disables those, the app still launches.
   #   4. register a LaunchAgent so the pet runs now and at every login, pointing at
   #      the stable HOMEBREW_PREFIX/bin/DesktopPet symlink so it survives upgrades.
+  # Keep `postflight`, deprecated as it is: Homebrew runs `postflight_steps` in a sandbox, where
+  # macOS refuses `launchctl bootstrap`, so the app would neither start nor open at login.
   postflight do
     require "net/http"
 
@@ -42,6 +44,7 @@ cask "desktop-pet" do
     end
 
     plist = "#{Dir.home}/Library/LaunchAgents/com.acabelloj.desktop-pet.plist"
+    FileUtils.mkdir_p File.dirname(plist) # a new account has no LaunchAgents folder yet
     File.write(plist, <<~XML)
       <?xml version="1.0" encoding="UTF-8"?>
       <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -76,6 +79,10 @@ cask "desktop-pet" do
     system_command "/bin/launchctl",
                    args: ["bootstrap", "gui/#{Process.uid}", plist],
                    sudo: false
+  end
+
+  uninstall_postflight_steps do
+    remove "bin/DesktopPet.sig", base: :homebrew_prefix
   end
 
   uninstall launchctl: "com.acabelloj.desktop-pet",
