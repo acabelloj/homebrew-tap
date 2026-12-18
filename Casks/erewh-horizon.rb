@@ -12,14 +12,13 @@ cask "erewh-horizon" do
 
   # The same app as the old `desktop-pet` cask, which stays (deprecated) for copies installed with it.
   conflicts_with cask: "desktop-pet"
-
-  depends_on macos: :ventura # macOS 13+
   depends_on arch: :arm64 # Apple Silicon only
+  depends_on macos: :ventura # macOS 13+
 
   binary "DesktopPet", target: "ErewhHorizon"
 
   # The release ships a bare, ad-hoc-signed Mach-O (no Apple Developer ID) plus a
-  # SHA256 and an Ed25519 SSH signature, downloaded from erewh-releases (release horizon-v<version>).
+  # SHA256 and an Ed25519 SSH signature, downloaded from desktop-pet-releases.
   # postflight mirrors install.sh:
   #   1. make the staged binary executable
   #   2. clear quarantine so Gatekeeper does not block launch
@@ -28,6 +27,8 @@ cask "erewh-horizon" do
   #      It is optional — a missing .sig only disables those, the app still launches.
   #   4. register a LaunchAgent so erewh horizon runs now and at every login, pointing at
   #      the stable HOMEBREW_PREFIX/bin/ErewhHorizon symlink so it survives upgrades.
+  # Keep `postflight`, deprecated as it is: Homebrew runs `postflight_steps` in a sandbox, where
+  # macOS refuses `launchctl bootstrap`, so the app would neither start nor open at login.
   postflight do
     require "net/http"
 
@@ -54,7 +55,8 @@ cask "erewh-horizon" do
     if sig_body
       require "tempfile"
       Tempfile.create("erewh-horizon") do |allowed|
-        allowed.write("desktop-pet-releases ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDYGbjWPI7digOGVbTkXh6SFtF/AW1P51lZopP4YOABY\n")
+        allowed.puts "desktop-pet-releases " \
+                     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDYGbjWPI7digOGVbTkXh6SFtF/AW1P51lZopP4YOABY"
         allowed.flush
         Tempfile.create("erewh-horizon-sig") do |sig|
           sig.write(sig_body)
@@ -62,7 +64,10 @@ cask "erewh-horizon" do
           verified = system("/usr/bin/ssh-keygen", "-Y", "verify", "-f", allowed.path, "-I", "desktop-pet-releases",
                             "-n", "file", "-s", sig.path,
                             in: (staged_path/"DesktopPet").to_s, out: File::NULL, err: File::NULL)
-          odie "ErewhHorizon.sig does not verify: the binary was not signed by the author." unless verified
+          # Raise, not `odie`: Homebrew then takes the app out again, or puts the previous version back.
+          unless verified
+            raise ::Cask::CaskError, "ErewhHorizon.sig does not verify: the binary was not signed by the author."
+          end
         end
       end
       File.write("#{binary_link}.sig", sig_body)
@@ -75,10 +80,13 @@ cask "erewh-horizon" do
                      sudo:         false,
                      print_stderr: false,
                      must_succeed: false
-      FileUtils.rm_f("#{Dir.home}/Library/LaunchAgents/#{old_label}.plist")
+      system_command "/bin/rm",
+                     args: ["-f", "#{Dir.home}/Library/LaunchAgents/#{old_label}.plist"],
+                     sudo: false
     end
 
     plist = "#{Dir.home}/Library/LaunchAgents/com.acabelloj.desktop-pet.plist"
+    FileUtils.mkdir_p File.dirname(plist) # a new account has no LaunchAgents folder yet
     File.write(plist, <<~XML)
       <?xml version="1.0" encoding="UTF-8"?>
       <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -115,20 +123,31 @@ cask "erewh-horizon" do
                    sudo: false
   end
 
-  uninstall launchctl: ["com.erewh.horizon", "com.acabelloj.erewh-horizon", "com.acabelloj.desktop-pet"],
-            quit:      ["com.erewh.horizon", "com.acabelloj.desktop-pet"],
+  uninstall_postflight_steps do
+    remove "bin/ErewhHorizon.sig", base: :homebrew_prefix
+  end
+
+  uninstall launchctl: [
+              "com.acabelloj.desktop-pet",
+              "com.acabelloj.erewh-horizon",
+              "com.erewh.horizon",
+            ],
+            quit:      [
+              "com.acabelloj.desktop-pet",
+              "com.erewh.horizon",
+            ],
             delete:    [
-              "~/Library/LaunchAgents/com.erewh.horizon.plist",
-              "~/Library/LaunchAgents/com.acabelloj.erewh-horizon.plist",
               "~/Library/LaunchAgents/com.acabelloj.desktop-pet.plist",
+              "~/Library/LaunchAgents/com.acabelloj.erewh-horizon.plist",
+              "~/Library/LaunchAgents/com.erewh.horizon.plist",
             ]
 
   zap trash: [
     "~/.desktop-pet",
     "~/.erewh-horizon",
-    "~/Library/LaunchAgents/com.erewh.horizon.plist",
-    "~/Library/LaunchAgents/com.acabelloj.erewh-horizon.plist",
     "~/Library/LaunchAgents/com.acabelloj.desktop-pet.plist",
+    "~/Library/LaunchAgents/com.acabelloj.erewh-horizon.plist",
+    "~/Library/LaunchAgents/com.erewh.horizon.plist",
   ]
 
   caveats <<~EOS
