@@ -28,13 +28,7 @@ jobs:
 
       - run: brew test-bot --only-setup
 
-      # What `brew test-bot --only-tap-syntax` runs, less one rule: the casks keep `postflight`, since
-      # macOS refuses `launchctl bootstrap` in the sandbox Homebrew runs `postflight_steps` in.
-      - run: brew style --except-cops Cask/InstallSteps acabelloj/tap
-
-      - run: brew readall --aliases --os=all --arch=all acabelloj/tap
-
-      - run: brew audit --except=installed --tap=acabelloj/tap
+      - run: brew test-bot --only-tap-syntax
 
       - run: brew test-bot --only-formulae --test-default-formula
         if: github.event_name == 'pull_request'
